@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MealFinder</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f7f9fc;
+    margin: 0;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    padding: 15px 40px;
+    background: white;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.logo {
+    color: #2b6cb0;
+}
+
+header input {
+    padding: 8px 12px;
+    width: 250px;
+}
+
+h1 {
+    margin-left: 40px;
+}
+
+.sub {
+    margin-left: 40px;
+    color: gray;
+}
+
+.categories {
+    margin: 20px 40px;
+}
+
+.categories button {
+    padding: 8px 15px;
+    border-radius: 20px;
+    border: 1px solid #ccc;
+    background: white;
+    margin-right: 10px;
+    cursor: pointer;
+}
+
+.meals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 20px;
+    padding: 20px 40px;
+}
+
+.meal-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.1);
+    cursor: pointer;
+}
+
+.meal-card img {
+    width: 100%;
+    height: 160px;
+    object-fit: cover;
+}
+
+.meal-card h3 {
+    padding: 10px;
+    font-size: 16px;
+}
+
+.meal-card button {
+    margin: 10px;
+    padding: 6px 12px;
+    border: none;
+    background: #2b6cb0;
+    color: white;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* MODAL */
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background: white;
+    width: 70%;
+    max-height: 90%;
+    overflow-y: auto;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.modal-content img {
+    width: 100%;
+    max-height: 250px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.close {
+    font-size: 28px;
+    float: right;
+    cursor: pointer;
+    color: red;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2 class="logo">MealFinder</h2>
+    <input type="text" id="search" placeholder="Search meals...">
+</header>
+
+<h1>Explore Meals</h1>
+<p class="sub">Search or choose a category</p>
+
+<div class="categories">
+    <button onclick="loadCategory('Chicken')">Chicken</button>
+    <button onclick="loadCategory('Beef')">Beef</button>
+    <button onclick="loadCategory('Seafood')">Seafood</button>
+    <button onclick="loadCategory('Dessert')">Dessert</button>
+</div>
+
+<div id="meals" class="meals"></div>
+
+<!-- MODAL -->
+<div id="mealModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h2 id="mealTitle"></h2>
+        <img id="mealImg">
+        <p id="mealInfo"></p>
+
+        <iframe id="youtube"
+            width="100%"
+            height="315"
+            frameborder="0"
+            allowfullscreen>
+        </iframe>
+    </div>
+</div>
+
+<script>
+const mealsDiv = document.getElementById("meals");
+const searchInput = document.getElementById("search");
+const modal = document.getElementById("mealModal");
+
+// Load default meals
+loadCategory("Chicken");
+
+function loadCategory(category) {
+    fetch(`https://www.themealdb.com/api/json/v1/1/filter.php?c=${category}`)
+        .then(res => res.json())
+        .then(data => showMeals(data.meals));
+}
+
+function showMeals(meals) {
+    mealsDiv.innerHTML = "";
+    meals.forEach(meal => {
+        mealsDiv.innerHTML += `
+            <div class="meal-card" onclick="openMeal('${meal.idMeal}')">
+                <img src="${meal.strMealThumb}">
+                <h3>${meal.strMeal}</h3>
+                <button>View</button>
+            </div>
+        `;
+    });
+}
+
+function openMeal(id) {
+    fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${id}`)
+        .then(res => res.json())
+        .then(data => {
+            const meal = data.meals[0];
+
+            document.getElementById("mealTitle").innerText = meal.strMeal;
+            document.getElementById("mealImg").src = meal.strMealThumb;
+            document.getElementById("mealInfo").innerText = meal.strInstructions;
+
+            if (meal.strYoutube) {
+                const videoId = meal.strYoutube.split("v=")[1];
+                document.getElementById("youtube").src =
+                    `https://www.youtube.com/embed/${videoId}`;
+            }
+
+            modal.style.display = "flex";
+        });
+}
+
+function closeModal() {
+    modal.style.display = "none";
+    document.getElementById("youtube").src = "";
+}
+
+// Search meals
+searchInput.addEventListener("keyup", function () {
+    fetch(`https://www.themealdb.com/api/json/v1/1/search.php?s=${this.value}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.meals) showMeals(data.meals);
+        });
+});
+</script>
+
+</body>
+</html>
